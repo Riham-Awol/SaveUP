@@ -19,7 +19,7 @@ export default async function AutomationPage({ params }) {
   const [rules, members, roles, departments] = await Promise.all([
     listRules(ctx),
     memberOptions(ctx),
-    prisma.role.findMany({ where: { orgId: ctx.orgId, isClient: false }, select: { key: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.role.findMany({ where: { orgId: ctx.orgId }, select: { key: true, name: true }, orderBy: { name: "asc" } }),
     prisma.department.findMany({ where: { orgId: ctx.orgId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const opts = {

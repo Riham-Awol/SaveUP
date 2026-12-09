@@ -4,7 +4,7 @@ import { routeContext } from "@/lib/route-auth";
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
-  const { ctx, error } = await routeContext(searchParams.get("org"), { allowClient: true });
+  const { ctx, error } = await routeContext(searchParams.get("org"));
   if (error) return error;
   const unread = await prisma.notification.count({ where: { userId: ctx.userId, orgId: ctx.orgId, readAt: null } });
   if (searchParams.get("countOnly")) return NextResponse.json({ unread });

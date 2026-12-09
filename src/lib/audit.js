@@ -16,7 +16,6 @@ export async function writeAudit(db, { orgId, actorId = null, action, entityType
     const payload = { orgId, seq, actorId, action, entityType, entityId, projectId, summary, before: sanitize(before), after: sanitize(after), createdAt: createdAt.toISOString() };
     const hash = hashEntry(prevHash, payload);
     const row = await tx.auditLog.create({ data: { ...payload, createdAt, ip, prevHash, hash } });
-    if (projectId) await tx.project.updateMany({ where: { id: projectId, orgId }, data: { lastActivityAt: createdAt } });
     return row;
   };
   // Inside an interactive transaction already? ($transaction is absent on tx clients)

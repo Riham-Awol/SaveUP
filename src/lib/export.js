@@ -50,7 +50,7 @@ function pdfBuffer(build, opts = {}) {
 
 const fmtNum = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : v ?? "");
 
-export function reportToPDF(report, { color = "#4f46e5" } = {}) {
+export function reportToPDF(report, { color = "#762D45" } = {}) {
   return pdfBuffer(
     (doc) => {
       const W = doc.page.width - 80;
@@ -94,69 +94,4 @@ export function reportToPDF(report, { color = "#4f46e5" } = {}) {
     },
     { layout: report.columns.length > 7 ? "landscape" : "portrait" },
   );
-}
-
-/** Professional invoice PDF. */
-export function invoiceToPDF({ invoice, org, client, project, paid }) {
-  const money = (v) => `${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${invoice.currency}`;
-  const d = (x) => new Date(x).toISOString().slice(0, 10);
-  return pdfBuffer((doc) => {
-    const color = org.primaryColor || "#4f46e5";
-    doc.rect(0, 0, doc.page.width, 6).fill(color);
-    doc.fillColor("#0f172a").font("Helvetica-Bold").fontSize(20).text(org.name, 40, 40);
-    doc.font("Helvetica").fontSize(9).fillColor("#475569");
-    [org.address, org.email, org.phone, org.website, org.taxId ? `Tax ID: ${org.taxId}` : null].filter(Boolean).forEach((l) => doc.text(l));
-    doc.font("Helvetica-Bold").fontSize(22).fillColor(color).text("INVOICE", 350, 40, { width: 205, align: "right" });
-    doc.font("Helvetica").fontSize(9).fillColor("#0f172a");
-    const meta = [["Invoice #", invoice.number], ["Issue date", d(invoice.issueDate)], ["Due date", d(invoice.dueDate)], ["Status", invoice.displayStatus || invoice.status]];
-    let y = 72;
-    for (const [k, v] of meta) {
-      doc.fillColor("#64748b").text(k, 350, y, { width: 90, align: "right" });
-      doc.fillColor("#0f172a").text(v, 445, y, { width: 110, align: "right" });
-      y += 14;
-    }
-    doc.moveDown(2);
-    y = Math.max(doc.y, 150);
-    doc.font("Helvetica-Bold").fontSize(9).fillColor("#64748b").text("BILL TO", 40, y);
-    doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a").text(client.name, 40, y + 12);
-    doc.font("Helvetica").fontSize(9).fillColor("#475569");
-    [client.companyName, client.address, client.email, client.taxId ? `Tax ID: ${client.taxId}` : null].filter(Boolean).forEach((l) => doc.text(l, 40));
-    if (project) {
-      doc.font("Helvetica-Bold").fontSize(9).fillColor("#64748b").text("PROJECT", 350, y, { width: 205, align: "right" });
-      doc.font("Helvetica").fontSize(10).fillColor("#0f172a").text(`${project.code} · ${project.name}`, 350, y + 12, { width: 205, align: "right" });
-    }
-    doc.y = Math.max(doc.y, y + 70) + 10;
-    // items
-    const cols = [{ l: "Description", w: 215, a: "left" }, { l: "Qty", w: 45, a: "right" }, { l: "Unit price", w: 75, a: "right" }, { l: "Disc. %", w: 45, a: "right" }, { l: "Tax %", w: 40, a: "right" }, { l: "Amount", w: 95, a: "right" }];
-    const row = (cells, header) => {
-      const yy = doc.y;
-      doc.font(header ? "Helvetica-Bold" : "Helvetica").fontSize(9);
-      const h = Math.max(...cells.map((c, i) => doc.heightOfString(String(c), { width: cols[i].w - 6 }))) + 8;
-      if (yy + h > doc.page.height - 120) doc.addPage();
-      const top = doc.y;
-      if (header) doc.rect(40, top, 515, h).fill("#eef2ff");
-      let x = 40;
-      cells.forEach((c, i) => {
-        doc.fillColor("#0f172a").text(String(c), x + 3, top + 4, { width: cols[i].w - 6, align: cols[i].a });
-        x += cols[i].w;
-      });
-      doc.y = top + h;
-      doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor("#e2e8f0").lineWidth(0.5).stroke();
-    };
-    row(cols.map((c) => c.l), true);
-    for (const it of invoice.items) row([it.description, Number(it.quantity), Number(it.unitPrice).toFixed(2), Number(it.discountPct), Number(it.taxPct), Number(it.amount).toFixed(2)]);
-    doc.moveDown();
-    const tot = [["Subtotal", invoice.subtotal], ["Discounts", `-${Number(invoice.discountTotal).toFixed(2)}`], ["Tax", invoice.taxTotal], ["Total", invoice.total], ["Paid", paid], ["Balance due", Number(invoice.total) - Number(paid)]];
-    let ty = doc.y;
-    for (const [k, v] of tot) {
-      const bold = k === "Total" || k === "Balance due";
-      doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(bold ? 11 : 9).fillColor(bold ? color : "#0f172a");
-      doc.text(k, 330, ty, { width: 110, align: "right" });
-      doc.text(typeof v === "string" && v.startsWith("-") ? `${v} ${invoice.currency}` : money(v), 440, ty, { width: 115, align: "right" });
-      ty += bold ? 16 : 13;
-    }
-    doc.y = ty + 10;
-    if (invoice.notes) { doc.font("Helvetica-Bold").fontSize(9).fillColor("#64748b").text("Notes", 40); doc.font("Helvetica").fillColor("#0f172a").text(invoice.notes, 40, doc.y, { width: 515 }); doc.moveDown(); }
-    if (invoice.terms) { doc.font("Helvetica-Bold").fontSize(9).fillColor("#64748b").text("Terms", 40); doc.font("Helvetica").fillColor("#0f172a").text(invoice.terms, 40, doc.y, { width: 515 }); }
-  });
 }

@@ -49,3 +49,30 @@ export const verificationSchema = z.object({
   oneTimeSavings: money, implementationCost: money, evidence: optStr(5000),
 }).refine((d) => d.method === "SPEND_COMPARISON" || (d.baselineMonthly !== undefined && d.actualMonthly !== undefined), { message: "Enter baseline and actual monthly cost", path: ["baselineMonthly"] });
 export const verificationDecisionSchema = z.object({ id, decision: z.enum(["VERIFIED", "REJECTED"]), note: optStr(1000) });
+
+// ───────── expense claims ─────────
+export const expenseClaimSchema = z.object({
+  title: str(200), merchant: optStr(150), category: category.default("TRAVEL"), expenseDate: reqDate,
+  amount: positiveMoney, currency, projectId: optId, notes: optStr(2000),
+}).refine((d) => d.expenseDate <= new Date(Date.now() + 86400000), { message: "The expense date cannot be in the future", path: ["expenseDate"] });
+
+// ───────── project budgets ─────────
+export const projectSchema = z.object({
+  id: optId, name: str(150), code: str(20).regex(/^[A-Za-z0-9-]+$/, "Letters, numbers and dashes only"), description: optStr(2000),
+  departmentId: optId, ownerId: optId, status: z.enum(["PLANNED", "ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED"]).default("ACTIVE"),
+  budget: money, startDate: optDate, endDate: optDate,
+}).refine((d) => !d.startDate || !d.endDate || d.endDate >= d.startDate, { message: "End date must be after the start date", path: ["endDate"] });
+
+// ───────── marketing ─────────
+const optInt = z.preprocess((v) => (v === "" || v === undefined || v === null ? null : Number(v)), z.number().int().min(0).max(1e9).nullable());
+export const campaignSchema = z.object({
+  id: optId, name: str(150), channel: str(80), departmentId: optId, status: z.enum(["PLANNED", "ACTIVE", "PAUSED", "ENDED"]).default("ACTIVE"),
+  budget: money, startDate: reqDate, endDate: optDate, notes: optStr(2000),
+}).refine((d) => !d.endDate || d.endDate >= d.startDate, { message: "End date must be after the start date", path: ["endDate"] });
+export const campaignResultSchema = z.object({
+  campaignId: id, periodStart: reqDate, periodEnd: reqDate, leads: optInt, conversions: optInt,
+  revenue: z.preprocess((v) => (v === "" || v === undefined || v === null ? null : String(v).replace(/,/g, "").trim()), z.string().regex(/^\d{1,15}(\.\d{1,2})?$/, "Enter a valid amount").nullable()),
+  note: optStr(1000),
+}).refine((d) => d.periodEnd >= d.periodStart, { message: "Period end must be after its start", path: ["periodEnd"] })
+  .refine((d) => d.leads !== null || d.conversions !== null || d.revenue !== null, { message: "Record at least one of leads, conversions or revenue", path: ["leads"] });
+export const linkSpendSchema = z.object({ campaignId: id, transactionIds: z.array(id).min(1).max(500) });

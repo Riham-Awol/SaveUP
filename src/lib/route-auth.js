@@ -12,7 +12,7 @@ import { rateLimit } from "@/server/auth";
  * With allowApiKey, a read-only "Authorization: Bearer ciq_…" key is accepted
  * (GET requests only, rate limited per key).
  */
-export async function routeContext(slug, { allowClient = false, allowApiKey = false, method = "GET" } = {}) {
+export async function routeContext(slug, { allowApiKey = false, method = "GET" } = {}) {
   const authz = (await headers()).get("authorization") || "";
   if (authz.toLowerCase().startsWith("bearer ")) {
     if (!allowApiKey || method !== "GET") return { error: NextResponse.json({ error: "API keys are read-only and only accepted on GET endpoints" }, { status: 403 }) };
@@ -24,7 +24,7 @@ export async function routeContext(slug, { allowClient = false, allowApiKey = fa
   const session = await getSession();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const ctx = slug ? await loadOrgContext(session.userId, String(slug)) : null;
-  if (!ctx || (ctx.isClient && !allowClient) || ctx.suspended) return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
+  if (!ctx || ctx.suspended) return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
   if (ctx.settings.requireMfa && !session.user.mfaEnabledAt) return { error: NextResponse.json({ error: "This organization requires two-factor authentication. Set it up under Account." }, { status: 403 }) };
   return { ctx };
 }

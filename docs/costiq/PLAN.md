@@ -1,5 +1,7 @@
 # CostIQ — Cost Intelligence & Financial Optimization
 
+> **Historical design document.** It was written when CostIQ started as a module inside TaskFlow. CostIQ is now a standalone application in this repository; the phase table below is out of date. For the current state, see [../STATUS.md](../STATUS.md) and the [README](../../README.md).
+
 > Discover hidden costs. Eliminate waste. Maximize savings.
 
 CostIQ is built as a **module inside the existing TaskFlow platform**, not as a separate codebase. It reuses what already works and is tested here:

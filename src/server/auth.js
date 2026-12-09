@@ -3,7 +3,7 @@ import { AppError } from "@/lib/errors";
 import { hashPassword, verifyPassword, dummyVerify, randomToken, sha256 } from "@/lib/auth/crypto";
 import { sendEmail, appUrl } from "@/lib/email";
 import { DEFAULT_ROLES } from "@/lib/permissions";
-import { DEFAULT_TASK_STATUSES, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_ORG_SETTINGS } from "@/lib/constants";
+import { DEFAULT_ORG_SETTINGS } from "@/lib/constants";
 import { writeAudit } from "@/lib/audit";
 
 const AVATAR_COLORS = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6"];
@@ -54,7 +54,7 @@ export async function completeMfaChallenge(id) {
 
 export async function sendVerificationEmail(user) {
   const token = await issueToken(user.id, "EMAIL_VERIFY", 48);
-  await sendEmail({ to: user.email, subject: "Verify your TaskFlow email", text: `Hi ${user.name},\n\nConfirm your email address:\n${appUrl(`/verify-email?token=${token}`)}\n\nThis link expires in 48 hours.` });
+  await sendEmail({ to: user.email, subject: "Verify your CostIQ email", text: `Hi ${user.name},\n\nConfirm your email address:\n${appUrl(`/verify-email?token=${token}`)}\n\nThis link expires in 48 hours.` });
   return token;
 }
 
@@ -69,7 +69,7 @@ export async function requestPasswordReset(email) {
   // Same response whether or not the account exists (no enumeration).
   if (!user || user.disabledAt) return null;
   const token = await issueToken(user.id, "PASSWORD_RESET", 1);
-  await sendEmail({ to: user.email, subject: "Reset your TaskFlow password", text: `Hi ${user.name},\n\nReset your password:\n${appUrl(`/reset-password?token=${token}`)}\n\nThis link expires in 1 hour. If you did not request it, ignore this email.` });
+  await sendEmail({ to: user.email, subject: "Reset your CostIQ password", text: `Hi ${user.name},\n\nReset your password:\n${appUrl(`/reset-password?token=${token}`)}\n\nThis link expires in 1 hour. If you did not request it, ignore this email.` });
   return token;
 }
 
@@ -131,17 +131,18 @@ async function uniqueSlug(name) {
   return slug;
 }
 
-/** Create an organization with default roles, statuses, categories; the creator becomes Owner. */
+/** Starting departments for a new organization; onboarding lets the owner change them. */
+export const DEFAULT_DEPARTMENTS = ["Finance", "Operations", "IT", "Marketing", "Human Resources", "Sales"];
+
+/** Create an organization with default roles and departments; the creator becomes Owner. */
 export async function createOrganization(userId, { name, baseCurrency = "USD" }) {
   const slug = await uniqueSlug(name);
   return prisma.$transaction(async (tx) => {
     const org = await tx.organization.create({ data: { name, slug, baseCurrency, settings: DEFAULT_ORG_SETTINGS } });
     for (const r of DEFAULT_ROLES) {
-      await tx.role.create({ data: { orgId: org.id, key: r.key, name: r.name, description: r.description, permissions: r.permissions, isSystem: true, isClient: !!r.isClient } });
+      await tx.role.create({ data: { orgId: org.id, key: r.key, name: r.name, description: r.description, permissions: r.permissions, isSystem: true } });
     }
-    await tx.taskStatus.createMany({ data: DEFAULT_TASK_STATUSES.map((s) => ({ ...s, orgId: org.id, isDefault: !!s.isDefault })) });
-    await tx.expenseCategory.createMany({ data: DEFAULT_EXPENSE_CATEGORIES.map(([key, name]) => ({ orgId: org.id, key, name })) });
-    await tx.department.createMany({ data: ["Engineering", "Design", "QA", "Management", "Finance"].map((name) => ({ orgId: org.id, name })) });
+    await tx.department.createMany({ data: DEFAULT_DEPARTMENTS.map((name) => ({ orgId: org.id, name })) });
     const owner = await tx.role.findUnique({ where: { orgId_key: { orgId: org.id, key: "OWNER" } } });
     await tx.membership.create({ data: { orgId: org.id, userId, roleId: owner.id } });
     await writeAudit(tx, { orgId: org.id, actorId: userId, action: "org.create", entityType: "Organization", entityId: org.id, summary: `Created organization ${name}` });
@@ -163,7 +164,7 @@ export async function acceptInvitation(token, user) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.membership.findUnique({ where: { orgId_userId: { orgId: inv.orgId, userId: user.id } } });
     if (!existing) {
-      await tx.membership.create({ data: { orgId: inv.orgId, userId: user.id, roleId: inv.roleId, clientId: inv.clientId } });
+      await tx.membership.create({ data: { orgId: inv.orgId, userId: user.id, roleId: inv.roleId } });
     }
     await tx.invitation.update({ where: { id: inv.id }, data: { acceptedAt: new Date() } });
     // An invitation proves control of the email address.

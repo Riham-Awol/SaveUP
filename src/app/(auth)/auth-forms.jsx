@@ -56,7 +56,7 @@ export function RegisterForm({ inviteToken, email, orgName }) {
       ]}
       action={registerAction}
       submitLabel="Create account"
-      successMessage="Welcome to TaskFlow!"
+      successMessage="Welcome to CostIQ!"
       onSuccess={(d) => router.push(d.redirect)}
     />
   );

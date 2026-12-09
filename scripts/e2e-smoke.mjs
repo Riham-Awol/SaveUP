@@ -1,5 +1,5 @@
 /**
- * End-to-end smoke test against a running TaskFlow server with the demo seed loaded.
+ * End-to-end smoke test against a running CostIQ server with the demo seed loaded.
  *
  *   npm run db:seed && npm run build && npm start   # in one terminal
  *   npm run test:e2e                                # in another (BASE_URL defaults to http://localhost:3000)
@@ -21,7 +21,8 @@ const OUT = "test-results/e2e";
 const SHOTS = process.env.E2E_SCREENSHOTS !== "0";
 mkdirSync(OUT, { recursive: true });
 
-const ORG = "/o/northwind-digital";
+const SLUG = "northwind-demo";
+const ORG = `/o/${SLUG}`;
 const failures = [];
 let checks = 0;
 
@@ -69,35 +70,24 @@ async function firstHref(s, selector) {
 
 const browser = await chromium.launch();
 try {
-  // ── Owner: everything ──
+  // ── Owner: every page, exports, health ──
   const owner = { who: "owner", ...(await signIn(browser, "owner@northwind.test")) };
   for (const [p, shot, text] of [
-    ["/dashboard", "01-dashboard", "Dashboard"], ["/executive", "02-executive", "Attention center"], ["/me", null], ["/projects", "03-projects", "Acacia Fleet Tracker"],
-    ["/tasks", "04-tasks-board"], ["/tasks?view=list", null], ["/tasks?view=calendar", null], ["/tasks?view=timeline", null], ["/tasks?view=gantt", "05-gantt"], ["/tasks?view=team", null], ["/tasks?scope=my", null],
-    ["/milestones", "06-milestones"], ["/time", "07-time"], ["/team", "08-team"], ["/performance", "09-performance"], ["/qa", "10-qa"],
-    ["/finance", "11-finance", "Outstanding receivables"], ["/finance/invoices", null, "NWD"], ["/finance/payments", null], ["/finance/schedules", null], ["/finance/expenses", null], ["/finance/rates", null, "ETB"], ["/finance/invoices/new", null],
-    ["/clients", null, "Acacia Logistics"], ["/communication", null], ["/communication?tab=meetings", null], ["/communication?tab=decisions", null], ["/documents", null], ["/reports", "12-reports"],
-    ["/audit", "13-audit"], ["/audit?verify=1", null, "intact"], ["/archive", null], ["/notifications", null],
-    ["/settings", null], ["/settings/members", "14-members"], ["/settings/roles", null], ["/settings/structure", null], ["/settings/workflows", null], ["/settings/templates", null],
+    ["/dashboard", "01-overview", "Verified net savings"], ["/cost/intelligence", "02-intelligence", "What changed last month"], ["/departments", "03-departments", "Operations"],
+    ["/expenses", "04-expenses", "Safety boots"], ["/cost/projects", "05-projects", "ERP migration"], ["/cost/marketing", "06-marketing", "Trade fair presence"],
+    ["/cost/operations", "07-operations", "Head Office"], ["/cost/workforce", "08-workforce", "Workforce cost by department"], ["/onboarding", "09-onboarding", "Checklist"],
+    ["/reports", "12-reports"], ["/audit", "13-audit"], ["/audit?verify=1", null, "intact"], ["/notifications", null],
+    ["/settings", null], ["/settings/members", "14-members"], ["/settings/roles", null], ["/settings/structure", null], ["/settings/rates", null, "ETB"],
+    ["/settings/workflows", null, "Approvals"], ["/settings/billing", "15-billing", "Billing is not enabled"], ["/settings/integrations", null, "API keys"],
   ]) await visit(owner, `${ORG}${p}`, { shot, text });
-
-  await owner.page.goto(`${BASE}${ORG}/projects`);
-  const projectHref = await firstHref(owner, `a[href^="${ORG}/projects/"]:has-text("Acacia")`);
-  for (const tab of ["", "/tasks", "/milestones", "/team", "/finance", "/documents", "/discussion", "/qa", "/risks", "/changes", "/activity", "/settings"]) {
-    await visit(owner, `${projectHref}${tab}`, { shot: tab === "" ? "15-project-overview" : tab === "/finance" ? "16-project-finance" : undefined });
+  for (const [list, pattern, text] of [["/departments", `a[href^="${ORG}/departments/c"]`, "Budgets"], ["/expenses", `a[href^="${ORG}/expenses/c"]`, "Claim"], ["/cost/projects", `a[href^="${ORG}/cost/projects/c"]`, "Budget"], ["/cost/marketing", `a[href^="${ORG}/cost/marketing/c"]`, "Recorded results"]]) {
+    await owner.page.goto(`${BASE}${ORG}${list}`, { waitUntil: "networkidle" });
+    await visit(owner, await firstHref(owner, pattern), { text });
   }
-  await owner.page.goto(`${BASE}${projectHref}/tasks?view=list`);
-  const taskHref = await firstHref(owner, `a[href^="${ORG}/tasks/"]`);
-  await visit(owner, taskHref, { shot: "17-task-detail" });
-  await owner.page.goto(`${BASE}${ORG}/finance/invoices`);
-  const invHref = await firstHref(owner, `a[href^="${ORG}/finance/invoices/c"]`);
-  await visit(owner, invHref, { shot: "18-invoice" });
-  const pdf = await owner.page.request.get(`${BASE}/api/invoices/${invHref.split("/").pop()}/pdf?org=northwind-digital`);
-  checks++; if (pdf.status() !== 200 || pdf.headers()["content-type"] !== "application/pdf") failures.push(`owner invoice PDF: ${pdf.status()}`);
-  const REPORTS = ["weekly-progress", "monthly-performance", "task-accountability", "budget-expense", "profitability", "outstanding-payments", "milestone-completion", "delayed-projects", "team-workload", "executive-summary"];
+  const REPORTS = ["cost-spend", "cost-leakage", "cost-savings", "cost-budgets", "cost-saas", "cost-executive"];
   const TYPES = { csv: "text/csv", xlsx: "spreadsheetml", pdf: "application/pdf" };
   for (const key of REPORTS) for (const fmt of Object.keys(TYPES)) {
-    const r = await owner.page.request.get(`${BASE}/api/export/${key}?org=northwind-digital&format=${fmt}`);
+    const r = await owner.page.request.get(`${BASE}/api/export/${key}?org=${SLUG}&format=${fmt}`);
     checks++;
     if (r.status() !== 200 || !(r.headers()["content-type"] || "").includes(TYPES[fmt]) || (await r.body()).length < 50) failures.push(`export ${key}.${fmt}: HTTP ${r.status()} ${r.headers()["content-type"]}`);
   }
@@ -105,32 +95,35 @@ try {
   checks++; if (health.status() !== 200) failures.push(`health: ${health.status()}`);
   await owner.context.close();
 
-  // ── Developer: own work, no finance/audit/settings ──
-  const dev = { who: "developer", ...(await signIn(browser, "dev@northwind.test")) };
-  for (const p of ["/dashboard", "/me", "/projects", "/tasks?scope=my", "/time", "/milestones", "/qa"]) await visit(dev, `${ORG}${p}`);
-  for (const p of ["/finance/invoices", "/audit", "/settings/members", "/settings/roles", "/executive"]) await visit(dev, `${ORG}${p}`, { expect: "denied" });
-  const devProjects = await visit(dev, `${ORG}/projects`);
-  checks++; if (devProjects.includes("Internal ERP Maintenance")) failures.push("developer sees a project they are not a member of");
-  await dev.context.close();
+  // ── Employee: submits and sees only their own claims ──
+  const e1 = { who: "employee", ...(await signIn(browser, "employee@northwind.test")) };
+  const mine = await visit(e1, `${ORG}/expenses`, { text: "Client lunch" });
+  checks++; if (/Fuel for delivery van|Safety boots/.test(mine)) failures.push("employee sees another person's expense claims");
+  await e1.page.getByRole("button", { name: /New claim/ }).click();
+  const claimTitle = `E2E parking ${Date.now()}`;
+  await e1.page.fill('input[name="title"]', claimTitle);
+  await e1.page.fill('input[name="amount"]', "9");
+  await e1.page.getByRole("dialog").getByRole("button", { name: /Submit/ }).click();
+  const submitted = await e1.page.waitForURL(/\/expenses\/c[a-z0-9]+$/, { timeout: 15000 }).then(() => true).catch(async () => {
+    failures.push(`expenses: claim not submitted (${await e1.page.locator('[role="alert"]').allInnerTexts().catch(() => [])})`);
+    return false;
+  });
+  if (submitted) {
+    checks++;
+    await e1.page.getByText(claimTitle).first().waitFor({ timeout: 15000 }).catch(() => {});
+    if (!(await e1.page.getByText(/^Approved/).count())) failures.push("expenses: small claim was not auto-approved");
+  }
+  await e1.context.close();
 
-  // ── Finance manager ──
-  const fin = { who: "finance", ...(await signIn(browser, "finance@northwind.test")) };
-  for (const p of ["/finance", "/finance/invoices", "/finance/expenses", "/reports"]) await visit(fin, `${ORG}${p}`);
-  await fin.context.close();
-
-  // ── Client portal ──
-  const client = { who: "client", ...(await signIn(browser, "client@acacia.test")) };
-  checks++; if (!client.page.url().includes("/portal/northwind-digital")) failures.push(`client landed on ${client.page.url()}`);
-  const home = await visit(client, "/portal/northwind-digital", { shot: "19-portal-home", text: "Acacia Fleet Tracker" });
-  checks++; if (home.includes("Meskel") || home.includes("Harbor")) failures.push("client sees another client's project");
-  const portalProject = await firstHref(client, 'a[href^="/portal/northwind-digital/projects/"]');
-  const pp = await visit(client, portalProject, { shot: "20-portal-project", text: "Driver app beta build" });
-  checks++; if (/Internal: client may ask|920,000|budget/i.test(pp)) failures.push("client portal shows internal comment or budget");
-  await visit(client, "/portal/northwind-digital/invoices", { shot: "21-portal-invoices", text: "NWD" });
-  await visit(client, "/portal/northwind-digital/notifications");
-  await visit(client, `${ORG}/dashboard`, { expect: "denied" });
-  await visit(client, `${ORG}/finance`, { expect: "denied" });
-  await client.context.close();
+  // ── Department manager approves a claim in their own department ──
+  const dmx = { who: "opsmanager-expenses", ...(await signIn(browser, "opsmanager@northwind.test")) };
+  await dmx.page.goto(`${BASE}${ORG}/expenses`, { waitUntil: "networkidle" });
+  const pendingHref = await firstHref(dmx, `tr:has-text("Safety boots") a[href^="${ORG}/expenses/c"]`);
+  await visit(dmx, pendingHref, { text: "Safety boots" });
+  await dmx.page.getByRole("button", { name: "Approve", exact: true }).click();
+  await dmx.page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await dmx.page.getByText("Claim approved").first().waitFor({ timeout: 15000 }).catch(() => failures.push("expenses: approval gave no confirmation"));
+  await dmx.context.close();
 
   // ── CostIQ: CFO sees every cost page ──
   const cfo = { who: "cfo", ...(await signIn(browser, "cfo@northwind.test")) };
@@ -155,11 +148,11 @@ try {
   // Exports & API
   for (const r of ["cost-spend", "cost-leakage", "cost-savings", "cost-executive"]) {
     checks++;
-    const res = await cfo.page.request.get(`${BASE}/api/export/${r}?org=northwind-digital&format=xlsx`);
+    const res = await cfo.page.request.get(`${BASE}/api/export/${r}?org=${SLUG}&format=xlsx`);
     if (res.status() !== 200 || !(res.headers()["content-type"] || "").includes("spreadsheet")) failures.push(`cfo export ${r}: HTTP ${res.status()}`);
   }
   checks++;
-  const api = await cfo.page.request.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`);
+  const api = await cfo.page.request.get(`${BASE}/api/v1/cost/overview?org=${SLUG}`);
   const apiBody = await api.json().catch(() => ({}));
   if (api.status() !== 200 || apiBody.data?.scope !== "organization" || !(apiBody.data?.savings?.verified?.net > 0)) failures.push(`cfo api overview: HTTP ${api.status()} scope=${apiBody.data?.scope}`);
   // Interactive: run detection from the UI
@@ -205,7 +198,7 @@ try {
   await visit(dm, `${C}/suppliers`, { expect: "denied" });
   await visit(dm, `${C}/imports`, { expect: "denied" });
   checks++;
-  const dmApi = await (await dm.page.request.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`)).json();
+  const dmApi = await (await dm.page.request.get(`${BASE}/api/v1/cost/overview?org=${SLUG}`)).json();
   if (dmApi.data?.scope !== "department") failures.push("opsmanager api is not department-scoped");
   await dm.context.close();
 
@@ -220,17 +213,16 @@ try {
   await visit(emp, `${C}`, { expect: "denied" });
   await visit(emp, `${C}/leakage`, { expect: "denied" });
   checks++;
-  const empApi = await emp.page.request.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`);
+  const empApi = await emp.page.request.get(`${BASE}/api/v1/cost/overview?org=${SLUG}`);
   if (empApi.status() !== 403) failures.push(`employee api overview: expected 403, got ${empApi.status()}`);
   await emp.context.close();
 
   // ── Other tenant cannot reach Northwind ──
   const other = { who: "bluefin-owner", ...(await signIn(browser, "owner@bluefin.test")) };
   await visit(other, `${ORG}/dashboard`, { expect: "denied" });
-  await visit(other, `${projectHref}`, { expect: "denied" });
   await visit(other, `${ORG}/cost`, { expect: "denied" });
   checks++;
-  if ((await other.page.request.get(`${BASE}/api/v1/cost/transactions?org=northwind-digital`)).status() !== 404) failures.push("other tenant can reach Northwind cost API");
+  if ((await other.page.request.get(`${BASE}/api/v1/cost/transactions?org=${SLUG}`)).status() !== 404) failures.push("other tenant can reach Northwind cost API");
   await other.context.close();
 
   // ── Platform: assistant, automation, scheduled reports (CFO) ──
@@ -293,10 +285,10 @@ try {
   const { request } = createRequire(import.meta.url)("playwright");
   const anon = await request.newContext();
   checks++;
-  const k1 = await anon.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`, { headers: { authorization: `Bearer ${apiKey}` } });
+  const k1 = await anon.get(`${BASE}/api/v1/cost/overview?org=${SLUG}`, { headers: { authorization: `Bearer ${apiKey}` } });
   if (k1.status() !== 200 || (await k1.json()).data?.scope !== "organization") failures.push(`api key: overview HTTP ${k1.status()}`);
   checks++;
-  if ((await anon.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`, { headers: { authorization: "Bearer ciq_invalid" } })).status() !== 401) failures.push("api key: invalid key not rejected");
+  if ((await anon.get(`${BASE}/api/v1/cost/overview?org=${SLUG}`, { headers: { authorization: "Bearer ciq_invalid" } })).status() !== 401) failures.push("api key: invalid key not rejected");
   checks++;
   if ((await anon.get(`${BASE}/api/v1/cost/overview?org=bluefin-studio`, { headers: { authorization: `Bearer ${apiKey}` } })).status() !== 401) failures.push("api key: works for another org");
   await ita.page.getByRole("button", { name: "Done", exact: true }).click();
@@ -304,7 +296,7 @@ try {
   await ita.page.getByRole("button", { name: "Confirm", exact: true }).click();
   await ita.page.getByText("Key revoked").waitFor({ timeout: 15000 }).catch(() => {});
   checks++;
-  if ((await anon.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`, { headers: { authorization: `Bearer ${apiKey}` } })).status() !== 401) failures.push("api key: revoked key still works");
+  if ((await anon.get(`${BASE}/api/v1/cost/overview?org=${SLUG}`, { headers: { authorization: `Bearer ${apiKey}` } })).status() !== 401) failures.push("api key: revoked key still works");
   await anon.dispose();
   await ita.context.close();
 
@@ -347,8 +339,8 @@ try {
   await mctx.close();
 
   // ── Super admin ──
-  const sa = { who: "superadmin", ...(await signIn(browser, "superadmin@taskflow.local")) };
-  await visit(sa, "/admin", { shot: "22-admin", text: "Northwind Digital" });
+  const sa = { who: "superadmin", ...(await signIn(browser, "superadmin@costiq.local")) };
+  await visit(sa, "/admin", { shot: "22-admin", text: "Northwind Demo" });
   await visit(sa, "/account");
   await sa.context.close();
 
@@ -356,7 +348,7 @@ try {
   const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const mp = await mobileCtx.newPage();
   await mp.goto(`${BASE}/login`);
-  await mp.fill('input[name="email"]', "pm@northwind.test");
+  await mp.fill('input[name="email"]', "cfo@northwind.test");
   await mp.fill('input[name="password"]', PASSWORD);
   await mp.click('button[type="submit"]');
   await mp.waitForURL((u) => !u.pathname.startsWith("/login"));

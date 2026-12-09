@@ -32,7 +32,7 @@ export async function sendEmail({ to, subject, text, attachments }) {
   }
   try {
     const t = await getTransport();
-    await t.sendMail({ from: process.env.EMAIL_FROM || "TaskFlow <no-reply@localhost>", to, subject, text, ...(attachments?.length ? { attachments } : {}) });
+    await t.sendMail({ from: process.env.EMAIL_FROM || "CostIQ <no-reply@localhost>", to, subject, text, ...(attachments?.length ? { attachments } : {}) });
     await prisma.emailLog.create({ data: { to, subject, status: "SENT" } }).catch(() => {});
     return { sent: true };
   } catch (e) {

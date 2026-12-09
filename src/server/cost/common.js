@@ -16,7 +16,7 @@ export function costScope(ctx, extra = {}) {
 }
 
 export function requireCostView(ctx) {
-  if (ctx.isClient || !(ctx.perms.has("cost.view") || ctx.perms.has("cost.view_all"))) throw new ForbiddenError();
+  if (!(ctx.perms.has("cost.view") || ctx.perms.has("cost.view_all"))) throw new ForbiddenError();
 }
 
 export const seesAll = (ctx) => ctx.perms.has("cost.view_all");
@@ -59,7 +59,7 @@ export async function baseConverter(orgId, baseCurrency, asOf = new Date()) {
     toBase(amount, currency) {
       if (currency === baseCurrency) return { baseAmount: round2(D(amount)).toFixed(2), fxRate: "1" };
       const v = conv.convert(amount, currency, baseCurrency);
-      if (v === null) throw new AppError(`No exchange rate for ${currency} → ${baseCurrency}. Add one under Settings → Currencies first.`);
+      if (v === null) throw new AppError(`No exchange rate for ${currency} → ${baseCurrency}. Add one under Settings → Exchange rates first.`);
       return { baseAmount: round2(v).toFixed(2), fxRate: D(rates[currency]).toString() };
     },
     /** Lenient: returns null when not convertible (used for analytics, missing rates are reported). */

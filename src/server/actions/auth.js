@@ -27,8 +27,8 @@ async function wrap(fn) {
 }
 
 async function postLoginPath(user) {
-  const m = await prisma.membership.findMany({ where: { userId: user.id, status: "ACTIVE" }, include: { org: true, role: true } });
-  if (m.length === 1) return m[0].role.isClient ? `/portal/${m[0].org.slug}` : `/o/${m[0].org.slug}/dashboard`;
+  const m = await prisma.membership.findMany({ where: { userId: user.id, status: "ACTIVE" }, include: { org: true } });
+  if (m.length === 1) return `/o/${m[0].org.slug}/dashboard`;
   return "/orgs";
 }
 
@@ -46,12 +46,12 @@ export async function registerAction(_slug, input) {
     await createSession(user.id);
     if (invitation) {
       const org = await auth.acceptInvitation(data.inviteToken, user);
-      return { redirect: invitation.role.isClient ? `/portal/${org.slug}` : `/o/${org.slug}/dashboard` };
+      return { redirect: `/o/${org.slug}/dashboard` };
     }
     await auth.sendVerificationEmail(user);
     if (data.orgName) {
       const org = await auth.createOrganization(user.id, { name: data.orgName, baseCurrency: "USD" });
-      return { redirect: `/o/${org.slug}/dashboard?welcome=1` };
+      return { redirect: `/o/${org.slug}/onboarding` };
     }
     return { redirect: "/orgs" };
   });
@@ -203,7 +203,7 @@ export async function createOrgAction(_slug, input) {
     await limited(`org:${user.id}`, 10, 3600);
     const data = orgCreateSchema.parse(input);
     const org = await auth.createOrganization(user.id, data);
-    return { redirect: `/o/${org.slug}/dashboard?welcome=1` };
+    return { redirect: `/o/${org.slug}/onboarding` };
   });
 }
 
@@ -211,8 +211,7 @@ export async function acceptInviteAction(_slug, token) {
   return wrap(async () => {
     const user = await getCurrentUser();
     if (!user) throw new AppError("Sign in first.");
-    const inv = await auth.getInvitation(token);
     const org = await auth.acceptInvitation(token, user);
-    return { redirect: inv?.role.isClient ? `/portal/${org.slug}` : `/o/${org.slug}/dashboard` };
+    return { redirect: `/o/${org.slug}/dashboard` };
   });
 }

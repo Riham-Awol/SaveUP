@@ -23,10 +23,10 @@ export default async function RolesPage({ params }) {
           <TBody>{roles.map((r) => (
             <TR key={r.id}>
               <TD><div className="font-medium">{r.name}</div><div className="text-xs text-muted-foreground">{r.description}</div></TD>
-              <TD>{r.isClient ? <Badge tone="indigo">Client portal</Badge> : r.isSystem ? <Badge tone="slate">Default</Badge> : <Badge tone="purple">Custom</Badge>}</TD>
+              <TD>{r.isSystem ? <Badge tone="slate">Default</Badge> : <Badge tone="purple">Custom</Badge>}</TD>
               <TD className="text-right tabular-nums">{r.permissions.length}</TD>
               <TD className="text-right tabular-nums">{r._count.memberships}</TD>
-              <TD className="whitespace-nowrap text-right">{r.key !== "OWNER" && !r.isClient && <RoleEditor orgSlug={ctx.org.slug} role={serialize(r)} trigger={<Button size="sm" variant="ghost">Edit permissions</Button>} />}{!r.isSystem && <DeleteRole orgSlug={ctx.org.slug} id={r.id} />}</TD>
+              <TD className="whitespace-nowrap text-right">{r.key !== "OWNER" && <RoleEditor orgSlug={ctx.org.slug} role={serialize(r)} trigger={<Button size="sm" variant="ghost">Edit permissions</Button>} />}{!r.isSystem && <DeleteRole orgSlug={ctx.org.slug} id={r.id} />}</TD>
             </TR>
           ))}</TBody>
         </Table>

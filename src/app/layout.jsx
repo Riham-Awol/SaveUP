@@ -2,8 +2,8 @@ import "./globals.css";
 import { Toaster } from "sonner";
 
 export const metadata = {
-  title: { default: "TaskFlow", template: "%s · TaskFlow" },
-  description: "Project, task and financial management for software teams.",
+  title: { default: "CostIQ", template: "%s · CostIQ" },
+  description: "Cost intelligence and spend control for finance teams.",
 };
 
 export const viewport = { width: "device-width", initialScale: 1, themeColor: "#0f172a" };

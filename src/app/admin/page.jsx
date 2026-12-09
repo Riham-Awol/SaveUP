@@ -21,16 +21,16 @@ export default async function AdminPage({ searchParams }) {
       <Link href="/orgs" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" /> Workspaces</Link>
       <PageHeader title="Platform administration" description="Manage tenants and accounts. Tenant business data is only visible to organization members." />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-        <Stat label="Organizations" value={stats.orgs} /><Stat label="Users" value={stats.users} /><Stat label="Projects" value={stats.projects} /><Stat label="Tasks" value={stats.tasks} /><Stat label="Active sessions" value={stats.activeSessions} />
+        <Stat label="Organizations" value={stats.orgs} /><Stat label="Users" value={stats.users} /><Stat label="Spend transactions" value={stats.transactions} /><Stat label="Cost findings" value={stats.findings} /><Stat label="Active sessions" value={stats.activeSessions} />
       </div>
       <section>
         <h2 className="mb-3 font-semibold">Organizations</h2>
         <Table>
-          <THead><TR><TH>Name</TH><TH>Slug</TH><TH>Members</TH><TH>Projects</TH><TH>Created</TH><TH>Status</TH><TH /></TR></THead>
+          <THead><TR><TH>Name</TH><TH>Slug</TH><TH>Members</TH><TH>Transactions</TH><TH>Created</TH><TH>Status</TH><TH /></TR></THead>
           <TBody>
             {orgs.map((o) => (
               <TR key={o.id}>
-                <TD className="font-medium">{o.name}</TD><TD className="text-muted-foreground">{o.slug}</TD><TD>{o._count.memberships}</TD><TD>{o._count.projects}</TD><TD>{fmtDate(o.createdAt)}</TD>
+                <TD className="font-medium">{o.name}</TD><TD className="text-muted-foreground">{o.slug}</TD><TD>{o._count.memberships}</TD><TD>{o._count.spendTransactions}</TD><TD>{fmtDate(o.createdAt)}</TD>
                 <TD>{o.suspendedAt ? <Badge tone="red">Suspended</Badge> : <Badge tone="green">Active</Badge>}</TD>
                 <TD className="text-right"><AdminToggle kind="org" id={o.id} value={!o.suspendedAt} label={o.suspendedAt ? "Reactivate" : "Suspend"} /></TD>
               </TR>

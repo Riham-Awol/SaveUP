@@ -27,7 +27,7 @@ export default async function InvitePage({ params }) {
           <RegisterForm inviteToken={token} email={inv.email} />
         )}
       </div>
-      <p className="mt-6 text-sm"><Link href="/" className="text-primary hover:underline">TaskFlow home</Link></p>
+      <p className="mt-6 text-sm"><Link href="/" className="text-primary hover:underline">CostIQ home</Link></p>
     </div>
   );
 }

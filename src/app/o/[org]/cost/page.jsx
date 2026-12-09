@@ -21,7 +21,7 @@ export default async function CostDashboard({ params }) {
   }
   return (
     <div className="space-y-6">
-      {o.missingRates.length > 0 && <Alert title="Missing exchange rates">Amounts in {o.missingRates.join(", ")} are excluded from consolidated totals until a rate is added under Finance → Exchange rates.</Alert>}
+      {o.missingRates.length > 0 && <Alert title="Missing exchange rates">Amounts in {o.missingRates.join(", ")} are excluded from consolidated totals until a rate is added under Settings → Exchange rates.</Alert>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Stat label={`Spend, last ${o.period.months} months`} value={m(o.totalSpend)} />
         <Stat label={`Last full month (${o.lastFullMonth.month})`} value={m(o.lastFullMonth.value)} hint={o.monthChangePct === null ? `Month to date: ${m(o.thisMonth)}` : `${o.monthChangePct > 0 ? "+" : ""}${o.monthChangePct}% vs the month before · MTD ${m(o.thisMonth)}`} tone={o.monthChangePct > 10 ? "amber" : undefined} />

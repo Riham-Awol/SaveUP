@@ -3,20 +3,24 @@ import { useState, useEffect, createContext, useContext } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard, Gauge, UserCircle, FolderKanban, ListChecks, Flag, Timer, Bug, Building2, Wallet, FileBarChart,
-  Users, TrendingUp, MessagesSquare, FileText, ScrollText, Archive, Settings, PiggyBank, SearchCheck, BadgeDollarSign, ChevronsLeft, Menu, X,
+  LayoutDashboard, ChartPie, Sparkles, Building2, ReceiptText, Wallet, FolderKanban, Target, SearchCheck, BadgeDollarSign, ShieldCheck,
+  Laptop, ShoppingCart, Truck, FileText, Users, Megaphone, Factory, FileBarChart, Upload, Plug, Workflow, UserPlus, KeyRound, ScrollText,
+  Settings, CreditCard, ChevronsLeft, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ICONS = { LayoutDashboard, Gauge, UserCircle, FolderKanban, ListChecks, Flag, Timer, Bug, Building2, Wallet, FileBarChart, Users, TrendingUp, MessagesSquare, FileText, ScrollText, Archive, Settings, PiggyBank, SearchCheck, BadgeDollarSign };
+const ICONS = {
+  LayoutDashboard, ChartPie, Sparkles, Building2, ReceiptText, Wallet, FolderKanban, Target, SearchCheck, BadgeDollarSign, ShieldCheck,
+  Laptop, ShoppingCart, Truck, FileText, Users, Megaphone, Factory, FileBarChart, Upload, Plug, Workflow, UserPlus, KeyRound, ScrollText, Settings, CreditCard,
+};
 
 export function Sidebar({ nav, org, children }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  useEffect(() => { setCollapsed(localStorage.getItem("tf-sidebar") === "1"); }, []);
+  useEffect(() => { setCollapsed(localStorage.getItem("ciq-sidebar") === "1"); }, []);
   useEffect(() => { setMobileOpen(false); }, [pathname]);
-  const toggle = () => { const v = !collapsed; setCollapsed(v); localStorage.setItem("tf-sidebar", v ? "1" : "0"); };
+  const toggle = () => { const v = !collapsed; setCollapsed(v); localStorage.setItem("ciq-sidebar", v ? "1" : "0"); };
 
   const content = (isMobile) => (
     <div className="flex h-full flex-col">
@@ -39,13 +43,13 @@ export function Sidebar({ nav, org, children }) {
                   title={collapsed && !isMobile ? item.label : undefined}
                   className={cn(
                     "group mb-0.5 flex items-center gap-3 rounded-md px-2.5 py-2 text-sm text-slate-300 transition-colors hover:bg-sidebar-hover hover:text-white",
-                    active && "bg-sidebar-active text-white ring-1 ring-inset ring-indigo-500/30",
+                    active && "bg-sidebar-active text-white ring-1 ring-inset ring-champagne/40",
                     collapsed && !isMobile && "justify-center px-0",
                   )}
                 >
-                  <Icon className={cn("size-4 shrink-0", active ? "text-indigo-300" : "text-slate-400 group-hover:text-slate-200")} />
+                  <Icon className={cn("size-4 shrink-0", active ? "text-champagne" : "text-slate-400 group-hover:text-slate-200")} />
                   {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
-                  {(!collapsed || isMobile) && item.badge ? <span className="ml-auto rounded-full bg-indigo-500/20 px-1.5 text-[10px] font-semibold text-indigo-200">{item.badge}</span> : null}
+                  {(!collapsed || isMobile) && item.badge ? <span className="ml-auto rounded-full bg-champagne/20 px-1.5 text-[10px] font-semibold text-champagne">{item.badge}</span> : null}
                 </Link>
               );
             })}

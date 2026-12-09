@@ -5,7 +5,7 @@ export default function AuthLayout({ children }) {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col justify-center px-6 py-12 sm:px-12">
         <div className="mx-auto w-full max-w-sm">
-          <Link href="/" className="mb-8 flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-primary text-white">T</span> TaskFlow</Link>
+          <Link href="/" className="mb-8 flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-navy text-champagne">C</span> CostIQ</Link>
           {children}
         </div>
       </div>

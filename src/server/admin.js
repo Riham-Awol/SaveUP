@@ -12,21 +12,21 @@ function requireSuperAdmin(user) {
 
 export async function platformStats(user) {
   requireSuperAdmin(user);
-  const [orgs, users, projects, tasks, activeSessions] = await Promise.all([
+  const [orgs, users, transactions, findings, activeSessions] = await Promise.all([
     prisma.organization.count(),
     prisma.user.count(),
-    prisma.project.count(),
-    prisma.task.count(),
+    prisma.spendTransaction.count({ where: { deletedAt: null } }),
+    prisma.costFinding.count(),
     prisma.session.count({ where: { expiresAt: { gt: new Date() } } }),
   ]);
-  return { orgs, users, projects, tasks, activeSessions };
+  return { orgs, users, transactions, findings, activeSessions };
 }
 
 export async function listOrganizations(user) {
   requireSuperAdmin(user);
   return prisma.organization.findMany({
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, slug: true, createdAt: true, suspendedAt: true, baseCurrency: true, _count: { select: { memberships: true, projects: true } } },
+    select: { id: true, name: true, slug: true, createdAt: true, suspendedAt: true, baseCurrency: true, _count: { select: { memberships: true, spendTransactions: true } } },
   });
 }
 

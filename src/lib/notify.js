@@ -23,7 +23,7 @@ export async function notify(db, { orgId, userIds, type, title, body = null, lin
   if (inApp.length) await db.notification.createMany({ data: inApp });
   if (emails.length && emailEnabled()) {
     // fire and forget: never block the business transaction on email
-    Promise.all(emails.map((to) => sendEmail({ to, subject: `[TaskFlow] ${title}`, text: `${title}\n\n${body || ""}\n\n${link ? appUrl(link) : ""}` }))).catch(() => {});
+    Promise.all(emails.map((to) => sendEmail({ to, subject: `[CostIQ] ${title}`, text: `${title}\n\n${body || ""}\n\n${link ? appUrl(link) : ""}` }))).catch(() => {});
   }
   return inApp.length;
 }

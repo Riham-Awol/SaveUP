@@ -4,16 +4,20 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-primary: var(--brand, #4f46e5);
+  /* CostIQ palette: deep navy, burgundy, champagne */
+  --color-navy: #14243A;
+  --color-burgundy: #762D45;
+  --color-champagne: #D9C5A5;
+  --color-primary: var(--brand, #762D45);
   --color-primary-foreground: #ffffff;
-  --color-sidebar: #0f172a;
-  --color-sidebar-hover: #1e293b;
-  --color-sidebar-active: #1e1b4b;
-  --color-border: #e2e8f0;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #64748b;
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
+  --color-sidebar: #14243A;
+  --color-sidebar-hover: #1d3150;
+  --color-sidebar-active: #233b5e;
+  --color-border: #e1e4ea;
+  --color-muted: #eceef2;
+  --color-muted-foreground: #5b6474;
+  --color-background: #F5F6F8;
+  --color-foreground: #202938;
   --color-card: #ffffff;
   --color-destructive: #dc2626;
   --radius-lg: 0.625rem;

@@ -1,5 +1,5 @@
-// Run TaskFlow's background jobs once and exit. Schedule it with cron, e.g. every 15 minutes:
-//   */15 * * * *  cd /srv/taskflow && npm run jobs
+// Run CostIQ's background jobs once and exit. Schedule it with cron, e.g. every 15 minutes:
+//   */15 * * * *  cd /srv/costiq && npm run jobs
 import "./register-alias.mjs";
 
 const { runJobs } = await import("@/server/jobs");

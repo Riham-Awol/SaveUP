@@ -1,4 +1,4 @@
-import { DEFAULT_ROLES, ALL_PERMISSIONS, COST_PERMISSIONS } from "@/lib/permissions";
+import { DEFAULT_ROLES, ALL_PERMISSIONS } from "@/lib/permissions";
 
 /**
  * Bring an existing organization's system roles up to date after a module adds
@@ -12,12 +12,12 @@ export async function syncSystemRoles(db, orgId) {
   for (const def of DEFAULT_ROLES) {
     const r = byKey.get(def.key);
     if (!r) {
-      await db.role.create({ data: { orgId, key: def.key, name: def.name, description: def.description, permissions: def.permissions, isSystem: true, isClient: !!def.isClient } });
+      await db.role.create({ data: { orgId, key: def.key, name: def.name, description: def.description, permissions: def.permissions, isSystem: true } });
       changes.push(`created ${def.key}`);
       continue;
     }
     if (!r.isSystem) continue;
-    const target = ["OWNER", "ADMIN"].includes(def.key) ? ALL_PERMISSIONS : def.permissions.filter((p) => COST_PERMISSIONS.includes(p));
+    const target = def.key === "OWNER" ? ALL_PERMISSIONS : def.permissions;
     const add = target.filter((p) => !r.permissions.includes(p));
     if (add.length) {
       await db.role.update({ where: { id: r.id }, data: { permissions: [...r.permissions, ...add] } });

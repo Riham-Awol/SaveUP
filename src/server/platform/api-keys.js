@@ -44,7 +44,7 @@ export async function contextFromApiKey(raw, orgSlug) {
   if (!k || k.revokedAt || (k.expiresAt && k.expiresAt < new Date())) return null;
   if (orgSlug && k.org.slug !== orgSlug) return null;
   const ctx = await loadOrgContext(k.createdById, k.orgId, { byId: true });
-  if (!ctx || ctx.isClient || ctx.suspended) return null;
+  if (!ctx || ctx.suspended) return null;
   if (!k.lastUsedAt || Date.now() - k.lastUsedAt.getTime() > 60000) await prisma.apiKey.update({ where: { id: k.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
   ctx.apiKey = { id: k.id, scopes: k.scopes };
   return ctx;

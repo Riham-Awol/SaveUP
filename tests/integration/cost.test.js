@@ -15,8 +15,8 @@ beforeAll(async () => {
   await resetDb();
   A = await makeOrg("CostCo");
   B = await makeOrg("OtherCo");
-  eng = await prisma.department.findFirst({ where: { orgId: A.org.id, name: "Engineering" } });
-  sales = await prisma.department.create({ data: { orgId: A.org.id, name: "Sales" } });
+  eng = await prisma.department.create({ data: { orgId: A.org.id, name: "Engineering" } });
+  sales = await prisma.department.findFirst({ where: { orgId: A.org.id, name: "Sales" } });
   await prisma.exchangeRate.create({ data: { orgId: A.org.id, currency: "EUR", rateToBase: "1.10", effectiveDate: day(-1000), createdById: A.owner.id } });
   cfo = await addMember(A.org, "CFO");
   proc = await addMember(A.org, "PROCUREMENT_MANAGER");

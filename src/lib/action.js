@@ -30,17 +30,16 @@ export function toActionError(e) {
  * - validates input with Zod
  * - revalidates the org's pages on success
  */
-export function orgAction(schema, handler, { allowClient = false } = {}) {
+export function orgAction(schema, handler) {
   return async function action(orgSlug, input) {
     try {
-      const ctx = await getOrgContext(String(orgSlug), { allowClient });
+      const ctx = await getOrgContext(String(orgSlug));
       if (ctx.suspended) throw new AppError("This organization is suspended.");
       const h = await headers();
       ctx.ip = clientIp(h);
       const data = schema ? schema.parse(input ?? {}) : input;
       const result = await handler(ctx, data);
-      revalidatePath(allowClient ? `/portal/${orgSlug}` : `/o/${orgSlug}`, "layout");
-      if (allowClient) revalidatePath(`/o/${orgSlug}`, "layout");
+      revalidatePath(`/o/${orgSlug}`, "layout");
       return { ok: true, data: result ?? null };
     } catch (e) {
       return toActionError(e);

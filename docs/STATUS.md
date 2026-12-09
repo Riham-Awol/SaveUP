@@ -1,114 +1,85 @@
 # Implementation status
 
-This report lists what was verified and how, plus known limitations. No feature is listed as done unless it was exercised by tests or by the end-to-end smoke test against a production build.
+This report lists what is implemented, how it was verified, and what is not built yet. A feature is listed as done only if tests or the browser smoke test exercised it against a production build.
 
 ## How it was verified
 
 | Check | Result |
 |---|---|
 | `npm run build` (production build) | Passes, no errors |
-| `npm test` — 83 unit + integration tests on real PostgreSQL | All pass |
-| `prisma migrate deploy` on an empty database + schema drift check | Clean, no drift |
-| `npm run db:seed` — demo data created through the real server functions | Succeeds; business rules enforced (it caught two seed mistakes) |
-| `npm run test:e2e` — 116 checks signed in as 7 accounts (6 roles + another tenant) on `next start` | All pass, 0 server errors in the log |
+| `npm test`: 112 unit and integration tests, on real PostgreSQL | All pass |
+| `prisma migrate deploy` on an empty database, plus a schema-drift check | Clean, no drift |
+| `npm run db:seed`: demo data created through the real server functions | Succeeds. Business rules such as approvals, matching and receipts are enforced. |
+| `npm run test:e2e`: 120 checks as 12 accounts on `next start` | All pass |
+| `docker build` | **Not verified here.** The build sandbox could not reach the Debian package mirrors. CI builds the image on GitHub (`docker` job). |
 
-The smoke test found and fixed four real bugs that unit tests could not see:
+The smoke test found three real bugs that unit tests could not see:
 
-1. Server pages passed functions to client components, which crashed every page with tabs.
-2. The invoice and client pages had the same function-passing problem.
-3. Chart colours were imported from a client module and arrived undefined.
-4. A wrong field name broke the project Finance tab.
+1. Three server pages passed functions to client components, which broke their confirm buttons.
+2. Approving an expense claim without a note was rejected, because the action's schema refused an empty note.
+3. Global search showed every expense claim to department managers. It now uses the same department scope as the expense pages.
 
 ## Implemented
 
 **Platform and access**
-- Organizations, with an isolated second tenant in the demo.
-- Super Admin console (`/admin`): suspend organizations, disable users, grant or revoke super admin.
-- Registration with workspace creation, sign-in, sign-out, email verification, password reset, invitation links, profile and password change, and active-session list.
-- Rate limiting on auth endpoints.
-- Nine default organization roles plus Super Admin, editable permissions and custom roles, all enforced on the server.
-- Settings: organization profile and branding (colour and logo), members (edit role, department, capacity; suspend; remove), invitations, roles, departments, task statuses (workflow), custom fields, expense categories, workflow and alert thresholds, project templates.
+- Organizations with strict isolation; the demo includes a second, isolated tenant.
+- Super Administrator console (`/admin`).
+- Sign-in and registration with organization creation, then an onboarding checklist computed from real data. Also: email verification, password reset, invitations, and active-session management.
+- Optional TOTP two-factor authentication with recovery codes, and an organization-wide "require 2FA" policy.
+- Nine default organization roles: Owner, CFO, Finance Manager, Department Manager, Procurement Manager, IT Admin, HR Manager, Auditor, Employee. Permissions are editable and custom roles are supported. Everything is enforced on the server.
+- Department data scope: members without `cost.view_all` see only their own department.
+- Hash-chained, append-only audit trail with integrity verification. The database itself rejects updates and deletes.
+- API keys (hashed, scoped, revocable), with a read-only REST API under `/api/v1/cost`.
+- Signed outbound webhooks with retries. Private network targets are blocked unless explicitly allowed.
+- Plan & billing page. Billing is off by default, with no limits. The Stripe integration is implemented behind `BILLING_PROVIDER=stripe`: checkout, customer portal, and signed webhook events only. Signature checks and event mapping are unit-tested. **A live Stripe account was not available, so real Stripe calls were not exercised.**
 
-**Projects and tasks**
-- Projects with all fields, members, custom fields, templates (create from one, save as one), archive and restore, and delete with typed confirmation.
-- Project tabs:
-  - Overview
-  - Tasks
-  - Milestones
-  - Team
-  - Finance
-  - Documents
-  - Discussion
-  - QA
-  - Risks
-  - Change requests
-  - Activity
-  - Settings
-- Tasks:
-  - Subtasks, multiple assignees, dependencies (cycle-checked), checklists.
-  - Daily, weekly or monthly recurrence.
-  - Comments with @mentions, attachments and completion evidence.
-  - History, overdue tracking, review and approval, reopening with a reason.
-  - Deadline changes with a reason and the original deadline preserved.
-  - Delay explanations, start/stop timer, manual time.
-- Task views:
-  - Kanban board (drag and drop changes status)
-  - Sortable list
-  - Monthly calendar
-  - Weekly timeline
-  - Gantt chart with original-deadline markers
-  - My tasks
-  - Team tasks
-- Milestones:
-  - Manual or automatic progress.
-  - Manager approval, then client approval when required.
-  - Deliverables with client review.
-  - Approval and progress history, plus linked payment schedules.
+**Spend and control**
+- Spend ledger. Original amount and currency are stored next to the base-currency value, and unknown exchange rates are refused.
+- Exchange rates per organization.
+- Suppliers, with duplicate-supplier detection.
+- Budgets with alerts at configurable thresholds (default 75/90/100%), sent once per threshold. The same applies to project budgets.
+- Project budgets: actual spend, committed purchase orders and pending claims.
+- Expense claims:
+  - Receipts validated by extension, MIME type, file signature and size.
+  - Optional auto-approval under a limit; receipts required above a limit.
+  - Department-scoped approval; nobody can approve their own claim; rejections need a reason.
+  - Approved claims are posted once to the ledger.
+- Procurement: purchase order, approval, goods receipt, supplier invoice, three-way match.
 
-**Finance** (see [FINANCE.md](FINANCE.md))
-- Invoices with line items, tax and discount, issue, cancel with reason, PDF export.
-- Manual payments with duplicate prevention, allocation validation, refunds, cancellation and receipts.
-- Payment schedules with all six statuses.
-- Expenses with approval flow, receipts and an optional auto-approve limit.
-- Budgets with change history and alerts at 50%, 75%, 90% and overrun, plus near-deadline/low-budget alerts.
-- Profitability per project and for the whole organization.
-- ETB, USD and EUR with manual dated exchange rates. Original amounts are never overwritten.
+**Intelligence and savings**
+- Executive dashboard.
+- Cost intelligence: category movement versus the prior three-month average, top suppliers and currency exposure.
+- Department pages, with budget versus actual for each department.
+- Leakage detection with evidence. Rules include duplicate payments, unused or orphaned licences, duplicate subscriptions, price increases, invoice mismatches and cost spikes. It runs on demand and on a schedule.
+- Savings opportunities lifecycle with history, and independent verification by spend comparison. Estimated and verified savings are reported separately.
+- IT & SaaS, HR cost intelligence (department aggregates only), marketing campaigns, and operations by branch.
+- Marketing metrics come from recorded results only. ROI is not calculated without recorded revenue.
+- Evidence-based assistant that answers from the organization's data with built-in rules. An LLM can optionally reword its answers (`AI_PROVIDER=anthropic`); this is off by default and was not exercised here.
 
-**Delivery and quality**
-- Time tracking: timers, weekly timesheet, edit and delete own entries.
-- Team workload and capacity.
-- Factual performance metrics with excused-delay handling and no rankings.
-- QA: bugs with status flow and comments, test cases and executions, releases, deployments, feature and tech-debt backlog.
-- Risk register (probability × impact).
-- Change requests that can optionally extend the budget, restricted to finance managers.
+**Data and automation**
+- CSV/XLSX imports for transactions, suppliers, subscriptions, licences, the workforce register and budgets. Each import has a preview, validation, duplicate checks and history.
+- Automation rules with dry run.
+- Six reports with CSV, Excel and PDF export, and scheduled report delivery.
 
-**Communication and oversight**
-- Project discussions (internal or client-visible), announcements, meetings with action items (optionally turned into tasks), decision log.
-- In-app notifications with per-type preferences and optional email.
-- Executive dashboard with calculated health reasons, sortable management table and an attention centre.
-- Customizable dashboard widgets.
-- Ten management reports with live preview and PDF, Excel and CSV export.
-- Global search (Ctrl/Cmd + K).
-- Hash-chained, append-only audit trail with integrity verification (admins only).
-- Archive centre.
+**Deployment**
+- Dockerfile, plus a Docker Compose file with PostgreSQL, the app and a jobs runner.
+- GitHub Actions CI with five checks:
+  - migrations
+  - schema drift
+  - tests
+  - build
+  - browser smoke test and Docker image build
 
-**Client portal**
-- Shared projects only, with progress, approved milestones and deliverables.
-- Approve or request changes on milestones and deliverables.
-- Shared documents, messages with the project manager, invoices with PDF, and payments.
-- Internal data is excluded at query level, and this is tested.
+## Not built yet
 
-## CostIQ
+- **Live connectors** for Google Workspace, Microsoft 365, cloud billing (AWS, Azure, GCP) and accounting systems (QuickBooks, Xero). Each needs an app registration or credentials from you. Until they exist, import their exports as CSV/XLSX. Licence activity is only known from such evidence.
+- **Row-level security in PostgreSQL.** Tenant isolation is enforced in the application layer and covered by tests; database RLS policies are not added.
+- **A queue for jobs (e.g. Redis/BullMQ).** Jobs run through `npm run jobs`, `/api/cron` or an in-process timer.
 
-Cost dashboard, spend, suppliers, SaaS/licenses, workforce, budgets, procurement with three-way match, imports, leakage detection, savings opportunities and verification are implemented and covered by unit, integration and end-to-end tests. AI assistant, automation rule builder, scheduled reports, live integrations/webhooks, MFA/RLS and Docker/CI are not built yet — see `docs/costiq/PLAN.md` section 6.
+## Known limitations
 
-## Known limitations and possible next steps
-
-- **Email** works through any SMTP server (`EMAIL_PROVIDER=smtp`) but is off by default. It was tested only in "disabled/logged" mode here, because no SMTP server was available.
-- **Supabase storage driver** is implemented but was not tested against a live Supabase project. Local-disk storage is tested.
-- **Uploads** are not virus-scanned. Validation covers extension, MIME type, magic bytes and size. Add ClamAV or similar if untrusted parties upload files.
-- **Timeline and Gantt views are read-only.** Reschedule by editing the task, which records the reason. Only the Kanban board supports drag and drop.
-- **No real-time push.** Pages refresh after actions, and notifications update on navigation.
-- **Exchange rates are manual by design.** There is no automatic rate feed, to avoid paid APIs.
-- **English only.** There is no i18n layer yet.
-- **The E2E smoke test checks page rendering, role access and exports.** It does not click through every form. Form logic is covered by the server-function integration tests.
+- **Email** works through any SMTP server (`EMAIL_PROVIDER=smtp`) but is off by default. It was tested only in "logged" mode here, because no SMTP server was available.
+- **The Supabase storage driver** was not tested against a live project. Local-disk storage is tested.
+- **Uploads are not virus-scanned.** Add ClamAV or similar if untrusted parties upload files.
+- **Exchange rates are entered manually**, to avoid paid rate feeds.
+- **English only.**

@@ -8,7 +8,7 @@ export async function costFormOpts(ctx) {
     prisma.department.findMany({ where: { orgId: ctx.orgId, ...(seesAll(ctx) ? {} : { id: ctx.membership.departmentId || "__none__" }) }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.supplier.findMany({ where: { orgId: ctx.orgId, deletedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.branch.findMany({ where: { orgId: ctx.orgId, archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    prisma.membership.findMany({ where: { orgId: ctx.orgId, status: "ACTIVE", role: { isClient: false } }, include: { user: { select: { id: true, name: true } } }, orderBy: { user: { name: "asc" } } }),
+    prisma.membership.findMany({ where: { orgId: ctx.orgId, status: "ACTIVE"}, include: { user: { select: { id: true, name: true } } }, orderBy: { user: { name: "asc" } } }),
     prisma.project.findMany({ where: { orgId: ctx.orgId, archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
     prisma.exchangeRate.findMany({ where: { orgId: ctx.orgId }, distinct: ["currency"], select: { currency: true } }),
   ]);

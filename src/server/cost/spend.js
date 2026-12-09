@@ -276,7 +276,7 @@ export async function saveBudget(ctx, data) {
   if (data.id) {
     const before = await prisma.costBudget.findFirst({ where: costScope(ctx, { id: data.id }) });
     if (!before) throw new NotFoundError("Budget not found.");
-    const b = await prisma.costBudget.update({ where: { id: before.id }, data: fields });
+    const b = await prisma.costBudget.update({ where: { id: before.id }, data: { ...fields, ...(D(before.amount).eq(D(fields.amount)) ? {} : { alertedPct: 0 }) } });
     const d = diff({ ...before, amount: String(before.amount) }, { ...b, amount: String(b.amount) }, ["amount", "periodStart", "periodEnd", "category", "departmentId"]);
     if (d) await audit(ctx, prisma, { action: "costbudget.update", entityType: "CostBudget", entityId: b.id, summary: `Changed budget ${b.name}`, ...d });
     return b;

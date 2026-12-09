@@ -10,7 +10,7 @@ export default async function WorkflowsPage({ params }) {
   if (!hasPerm(ctx, "settings.manage")) return <Forbidden />;
   return (
     <Card className="max-w-3xl">
-      <CardHeader><CardTitle>Approval workflows, alerts and health rules</CardTitle><CardDescription>These settings drive budget alerts, deadline reminders, project health calculation, task review and expense approval for the whole organization.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>Approvals, alerts and security</CardTitle><CardDescription>These settings drive budget alerts, expense claim approval and the two-factor policy for the whole organization.</CardDescription></CardHeader>
       <CardContent><WorkflowForm orgSlug={ctx.org.slug} settings={serialize(ctx.settings)} /></CardContent>
     </Card>
   );

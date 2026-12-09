@@ -17,7 +17,7 @@ export default async function OrgsPage({ searchParams }) {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-primary text-white">T</span> TaskFlow</div>
+        <div className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-primary text-white">T</span> CostIQ</div>
         <SignOut />
       </div>
       <h1 className="mt-10 text-2xl font-semibold">Hi {user.name.split(" ")[0]}, choose a workspace</h1>
@@ -25,12 +25,12 @@ export default async function OrgsPage({ searchParams }) {
       {!user.emailVerifiedAt && <Alert tone="blue" className="mt-4">Please verify your email address. <Link href="/verify-email" className="underline">Resend verification</Link></Alert>}
       <div className="mt-6 space-y-2">
         {memberships.map((m) => (
-          <Link key={m.id} href={m.role.isClient ? `/portal/${m.org.slug}` : `/o/${m.org.slug}/dashboard`} className={m.status !== "ACTIVE" || m.org.suspendedAt ? "pointer-events-none opacity-50" : ""}>
+          <Link key={m.id} href={`/o/${m.org.slug}/dashboard`} className={m.status !== "ACTIVE" || m.org.suspendedAt ? "pointer-events-none opacity-50" : ""}>
             <Card className="flex items-center gap-3 p-4 transition hover:border-indigo-300 hover:shadow-sm">
               <span className="grid size-10 place-items-center rounded-lg text-white" style={{ background: m.org.primaryColor }}><Building2 className="size-5" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{m.org.name}</p>
-                <p className="text-xs text-muted-foreground">{m.role.name}{m.role.isClient ? " · client portal" : ""}</p>
+                <p className="text-xs text-muted-foreground">{m.role.name}</p>
               </div>
               {m.status !== "ACTIVE" && <Badge tone="red">Suspended</Badge>}
               {m.org.suspendedAt && <Badge tone="red">Org suspended</Badge>}
