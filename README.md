@@ -183,3 +183,11 @@ Connectors for Google Workspace, Microsoft 365, cloud billing and accounting sys
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layout, tenancy, security model, roles and data rules
 - [docs/STATUS.md](docs/STATUS.md): what is implemented, how it was verified, and what is not built yet
 - [docs/costiq/PLAN.md](docs/costiq/PLAN.md): the original design document
+
+---
+
+## 👩‍💻 Author
+
+**Riham Awol**: Full-Stack Developer
+
+[![GitHub](https://img.shields.io/badge/GitHub-Riham--Awol-181717?style=flat-square&logo=github)](https://github.com/Riham-Awol) [![Portfolio](https://img.shields.io/badge/Portfolio-Visit-E11D48?style=flat-square&logo=googlechrome&logoColor=white)](https://portfolio-psi-five-pybfliaesh.vercel.app)
