@@ -1,5 +1,14 @@
+<div align="center">
+
 # CostIQ
 
+**Cost intelligence platform that uncovers hidden spend, tracks savings and eliminates waste.**
+
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=white) ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) ![Claude AI](https://img.shields.io/badge/Claude_AI-D97757?style=flat-square&logo=anthropic&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+
+</div>
+
+---
 > Discover hidden costs. Eliminate waste. Maximize savings.
 
 CostIQ is a multi-tenant cost intelligence app for finance, procurement and department leaders. It brings spend, suppliers, SaaS licences, procurement, expense claims, budgets and workforce cost into one place. It finds leakage with evidence and tracks savings from estimate to verified result.
